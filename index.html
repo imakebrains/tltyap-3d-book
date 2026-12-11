@@ -77,6 +77,12 @@ addEventListener("error", function (e) { __errs.push((e.message || "error") + (e
 addEventListener("unhandledrejection", function (e) { __errs.push(String((e.reason && e.reason.message) || e.reason)); });
 setInterval(function () {
   if (window.__book) return;
+  if (__errs.some(function (m) { return /WebGL/i.test(m); })) {
+    var q = document.getElementById("pct");
+    if (q) { q.style.textTransform = "none"; q.style.letterSpacing = ".02em"; q.style.fontSize = "14px"; q.style.maxWidth = "560px"; q.style.textAlign = "center"; q.style.lineHeight = "1.5";
+      q.textContent = "This 3D view needs your browser's graphics acceleration, which is turned off or unavailable right now. In Chrome: Settings > System > turn on \u201cUse graphics acceleration when available\u201d, then Relaunch. If it is already on, fully close and reopen the browser."; }
+    return;
+  }
   var p = document.getElementById("pct"); if (!p || performance.now() < 25000) return;
   var w = window.__pending && window.__pending.length ? "Still loading: " + window.__pending.slice(0, 4).join(", ") : "Still starting";
   p.style.textTransform = "none"; p.style.letterSpacing = ".02em"; p.style.fontSize = "13px";
