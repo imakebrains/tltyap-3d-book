@@ -679,7 +679,7 @@ function goContents() {
 async function openBook(toContents = true) {
   const cover = book.openCover(1.9);
   if (toContents) {
-    await new Promise((r) => setTimeout(r, 300));          // the first leaves lift a beat after the cover
+    await tweenTask(0.3, () => {});          // the first leaves lift a beat after the cover
     await flipToContents({ leaves: 5, dur: 1.7, stagger: 0.16 });
     state.mode = "contents";
   }
@@ -691,7 +691,7 @@ function closeBook() {
     // behind them (it starts just after the last leaf so it always stays under it), all landing together
     const open = book.f > 0.001;
     const pages = open ? book.flipTo(0, "blank", "blank", { leaves: 5, dur: 1.5, stagger: 0.12 }) : Promise.resolve();
-    if (open) await new Promise((r) => setTimeout(r, 600));
+    if (open) await tweenTask(0.6, () => {});
     await Promise.all([pages, book.closeCover(1.6)]);
     state.mode = "closed"; announce("Book closed");
   });
@@ -800,8 +800,12 @@ function announce(t) { $("live").textContent = t; }
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 let dofAmt = 0;
+const CAPTURE = params.has("capture");   // offline frame capture for the no-WebGL viewer: the page steps time itself
 function frame() {
-  const dt = Math.min(clock.getDelta(), 1 / 20);
+  tick(Math.min(clock.getDelta(), 1 / 20));
+  if (!CAPTURE) requestAnimationFrame(frame);
+}
+function tick(dt) {
   if (book) {
     if (state.mode === "intro" && intro) stepIntro(dt);
     book.update(dt);
@@ -819,12 +823,12 @@ function frame() {
     bokeh.uniforms.aperture.value = 0.0035 * dofAmt;
     bokeh.uniforms.focus.value = inspecting ? insp.dist : controls ? camera.position.distanceTo(controls.target) : 0.45;
     if (inspecting) bokeh.uniforms.aperture.value = 0.009 * dofAmt;
+    if (CAPTURE) { dofAmt = 1; bokeh.uniforms.aperture.value = inspecting ? 0.009 : 0.0035; }
     bokeh.enabled = dofAmt > 0.01;
   }
   if (finish) finish.uniforms.time.value = performance.now() / 1000;
   if (steam) steam.update(camera, performance.now() / 1000);
   if (composer) composer.render(); else renderer.render(scene, camera);
-  requestAnimationFrame(frame);
 }
 
 // the bookshelf stands ~0.7 m behind the book: on that side, pull the camera in so it never ends up inside it
@@ -901,6 +905,21 @@ async function main() {
     else if (mode === "video") startVideoIntro();
     else startRealtimeIntro();
     window.__book = { book, state, camera, goChapter, goContents, closeBook, skipIntro, replayIntro, renderer, scene, controls: () => controls };
+    if (CAPTURE) Object.assign(window.__book, {
+      tick, insp, tocEntries, enabledChapters, pickUp, putDown, run, tweenTask, chapterTex, BACK_LINK_UV, READ,
+      openBook: () => run(() => openBook(true)),
+      flipBlank: (n) => run(async () => { const e = tocEntries.find((x) => x.chapter === n); await book.flipTo(chF(e.pdf), "backlink", "blank", { leaves: leavesFor(book.f, chF(e.pdf)), dur: 0.9, stagger: 0.12 }); state.mode = "chapter"; state.chapter = n; }),
+      // what a click at normalised screen point (0..1, 0..1) would do: chapter number, 200 back link, 201 book
+      codeAt: (nx, ny) => {
+        ndc.set(nx * 2 - 1, -(ny * 2 - 1)); ray.setFromCamera(ndc, camera);
+        const hit = ray.intersectObjects(pickables.filter((o) => o.visible), false)[0] || null;
+        if (!hit) return 0;
+        if (state.mode === "contents") { const t = tocHit(hit); if (t) return enabledChapters.has(t.e.chapter) ? t.e.chapter : 0; }
+        if (state.mode === "chapter" && backHit(hit)) return 200;
+        if (state.mode === "closed" || isCoverPart(hit.object)) return 201;
+        return 0;
+      },
+    });
   } catch (err) {
     console.error(err);
     $("pct").textContent = "Could not load the 3D scene.";
