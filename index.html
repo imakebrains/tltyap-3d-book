@@ -58,6 +58,9 @@
     background: rgba(12,8,6,.92); padding: 12px; max-height: 80vh; overflow: auto; }
   .sr ul { list-style: none; margin: 0; padding: 0; }
   .sr button { font: inherit; color: var(--text); background: none; border: 0; padding: 4px 0; text-align: left; cursor: pointer; }
+  #fallback { position: fixed; inset: 0; z-index: 8; background: #000; }
+  #fallback video { width: 100%; height: 100%; object-fit: cover; display: block; }
+  #fallback a { position: absolute; right: 24px; bottom: 24px; }
   #loader.error #pct { letter-spacing: .05em; text-transform: none; font-size: 14px; }
   @media (max-width: 640px) {
     .btn { font-size: 11px; padding: 10px 15px; letter-spacing: .16em; }
@@ -75,14 +78,21 @@
 window.__errs = [];
 addEventListener("error", function (e) { __errs.push((e.message || "error") + (e.filename ? " (" + e.filename.split("/").pop() + ")" : "")); }, true);
 addEventListener("unhandledrejection", function (e) { __errs.push(String((e.reason && e.reason.message) || e.reason)); });
+/* no WebGL (graphics acceleration off, old PC, remote desktop): play the recorded walkthrough instead of the live scene */
+function hasGL() { try { var c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } }
+function showFallback() {
+  if (window.__fallback) return; window.__fallback = true;
+  var f = document.getElementById("fallback"); if (!f) return;
+  var v = f.querySelector("video");
+  f.hidden = false; v.src = v.getAttribute("data-src"); var pl = v.play(); if (pl && pl.catch) pl.catch(function () {});
+  var l = document.getElementById("loader"); if (l) l.classList.add("done");
+  var u = document.getElementById("ui"); if (u) u.style.display = "none";
+}
+window.__noGL = !hasGL() || /[?&]fallback/.test(location.search);
+if (window.__noGL) document.addEventListener("DOMContentLoaded", showFallback);
 setInterval(function () {
   if (window.__book) return;
-  if (__errs.some(function (m) { return /WebGL/i.test(m); })) {
-    var q = document.getElementById("pct");
-    if (q) { q.style.textTransform = "none"; q.style.letterSpacing = ".02em"; q.style.fontSize = "14px"; q.style.maxWidth = "560px"; q.style.textAlign = "center"; q.style.lineHeight = "1.5";
-      q.textContent = "This 3D view needs your browser's graphics acceleration, which is turned off or unavailable right now. In Chrome: Settings > System > turn on \u201cUse graphics acceleration when available\u201d, then Relaunch. If it is already on, fully close and reopen the browser."; }
-    return;
-  }
+  if (__errs.some(function (m) { return /WebGL/i.test(m); })) { showFallback(); return; }
   var p = document.getElementById("pct"); if (!p || performance.now() < 25000) return;
   var w = window.__pending && window.__pending.length ? "Still loading: " + window.__pending.slice(0, 4).join(", ") : "Still starting";
   p.style.textTransform = "none"; p.style.letterSpacing = ".02em"; p.style.fontSize = "13px";
@@ -119,6 +129,8 @@ setInterval(function () {
   <div id="live" class="sr" aria-live="polite"></div>
 
   <div id="loader"><div class="load"><div class="track"><div id="bar"></div></div><div id="pct">Loading</div></div></div>
+
+  <div id="fallback" hidden><video muted loop playsinline autoplay preload="auto" data-src="assets/video/walkthrough.mp4" poster="assets/poster.webp"></video><a class="btn" href="https://theyliedtoyou.com" target="_blank" rel="noopener">Get your copy</a></div>
 
   <script type="module" src="js/main.js"></script>
 </body>
