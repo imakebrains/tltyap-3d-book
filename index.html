@@ -70,6 +70,19 @@
     .tl { left: 50%; transform: translateX(-50%); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 60px); }
   }
 </style>
+<script>
+/* diagnostics: if the scene hasn't started after 25 s, say what it is still waiting on (and any error) instead of a silent "Loading" */
+window.__errs = [];
+addEventListener("error", function (e) { __errs.push((e.message || "error") + (e.filename ? " (" + e.filename.split("/").pop() + ")" : "")); }, true);
+addEventListener("unhandledrejection", function (e) { __errs.push(String((e.reason && e.reason.message) || e.reason)); });
+setInterval(function () {
+  if (window.__book) return;
+  var p = document.getElementById("pct"); if (!p || performance.now() < 25000) return;
+  var w = window.__pending && window.__pending.length ? "Still loading: " + window.__pending.slice(0, 4).join(", ") : "Still starting";
+  p.style.textTransform = "none"; p.style.letterSpacing = ".02em"; p.style.fontSize = "13px";
+  p.textContent = w + (__errs.length ? "  |  " + __errs.slice(-2).join("  |  ") : "") + (typeof HTMLScriptElement.supports === "function" && !HTMLScriptElement.supports("importmap") ? "  |  browser too old (no import maps)" : "");
+}, 2000);
+</script>
 <script type="importmap">
 { "imports": {
     "three": "./vendor/three/build/three.module.min.js",

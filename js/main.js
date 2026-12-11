@@ -81,6 +81,7 @@ const SET_PARTS = {
 };
 
 async function loadAll() {
+  window.__pending = ["set_info.json", "toc.json"];
   const setInfo = await loadJSON(A + "set/set_info.json");
   const toc = await loadJSON(A + "toc.json");
   const pt = HI ? "hi" : "lo";
@@ -109,6 +110,8 @@ async function loadAll() {
     jobs["glb_" + k] = loadGLB(`${A}set/set_${k}.glb`).catch(() => null);
     jobs["lm_" + k] = loadTex(`${A}set/${pt}/lm_${k}.webp`, { flipY: false }).catch(() => null);
   }
+  window.__pending = Object.keys(jobs);
+  for (const [k, p] of Object.entries(jobs)) Promise.resolve(p).finally(() => { window.__pending = window.__pending.filter((x) => x !== k); });
   const keys = Object.keys(jobs), vals = await Promise.all(Object.values(jobs));
   const out = { setInfo, toc };
   keys.forEach((k, i) => (out[k] = vals[i]));
