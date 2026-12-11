@@ -1,0 +1,543 @@
+{
+ "source": "They Lied to You About Prosperity_V5.pdf (contents pp. xi-xii; chapter openers)",
+ "trim_aspect": 1.5,
+ "entries": [
+  {
+   "page": "toc1",
+   "label": "Foreword by Annette Capps",
+   "printed": "xiii",
+   "uv": [
+    0.1111,
+    0.2341,
+    0.8889,
+    0.2638
+   ],
+   "kind": "front"
+  },
+  {
+   "page": "toc1",
+   "label": "Introduction",
+   "printed": "1",
+   "uv": [
+    0.1111,
+    0.2835,
+    0.8889,
+    0.3132
+   ],
+   "kind": "front"
+  },
+  {
+   "page": "toc1",
+   "label": "Part One: Fish Come First",
+   "printed": "11",
+   "uv": [
+    0.1111,
+    0.3363,
+    0.8889,
+    0.3647
+   ],
+   "kind": "part"
+  },
+  {
+   "page": "toc1",
+   "label": "1  The Cost of Silence",
+   "printed": "13",
+   "uv": [
+    0.1111,
+    0.3715,
+    0.8889,
+    0.4012
+   ],
+   "chapter": 1,
+   "title": "The Cost of Silence",
+   "pdf": 29,
+   "opener_text_title": "THE COST OF SILENCE"
+  },
+  {
+   "page": "toc1",
+   "label": "2  Fish and Finances",
+   "printed": "25",
+   "uv": [
+    0.1111,
+    0.407,
+    0.8889,
+    0.4367
+   ],
+   "chapter": 2,
+   "title": "Fish and Finances",
+   "pdf": 41,
+   "opener_text_title": "FISH AND FINANCES"
+  },
+  {
+   "page": "toc1",
+   "label": "3  Prosperity Preacher Repents",
+   "printed": "37",
+   "uv": [
+    0.1111,
+    0.4425,
+    0.8889,
+    0.4722
+   ],
+   "chapter": 3,
+   "title": "Prosperity Preacher Repents",
+   "pdf": 53,
+   "opener_text_title": "PROSPERITY PREACHER REPENTS"
+  },
+  {
+   "page": "toc1",
+   "label": "4  Every Need Is a Prophecy",
+   "printed": "47",
+   "uv": [
+    0.1111,
+    0.478,
+    0.8889,
+    0.5077
+   ],
+   "chapter": 4,
+   "title": "Every Need Is a Prophecy",
+   "pdf": 63,
+   "opener_text_title": "EVERY NEED IS A PROPHECY"
+  },
+  {
+   "page": "toc1",
+   "label": "Part Two: Defining Our Terms",
+   "printed": "55",
+   "uv": [
+    0.1111,
+    0.5308,
+    0.8889,
+    0.5592
+   ],
+   "kind": "part"
+  },
+  {
+   "page": "toc1",
+   "label": "5  What Is Prosperity?",
+   "printed": "57",
+   "uv": [
+    0.1111,
+    0.566,
+    0.8889,
+    0.5957
+   ],
+   "chapter": 5,
+   "title": "What Is Prosperity?",
+   "pdf": 73,
+   "opener_text_title": "WHAT IS PROSPERITY?"
+  },
+  {
+   "page": "toc1",
+   "label": "6  The Language of Increase",
+   "printed": "65",
+   "uv": [
+    0.1111,
+    0.6015,
+    0.8889,
+    0.6312
+   ],
+   "chapter": 6,
+   "title": "The Language of Increase",
+   "pdf": 81,
+   "opener_text_title": "THE LANGUAGE OF INCREASE"
+  },
+  {
+   "page": "toc1",
+   "label": "7  The Prosperity Pattern",
+   "printed": "73",
+   "uv": [
+    0.1111,
+    0.637,
+    0.8889,
+    0.6667
+   ],
+   "chapter": 7,
+   "title": "The Prosperity Pattern",
+   "pdf": 89,
+   "opener_text_title": "THE PROSPERITY PATTERN"
+  },
+  {
+   "page": "toc1",
+   "label": "8  What Prosperity Is Not",
+   "printed": "87",
+   "uv": [
+    0.1111,
+    0.6725,
+    0.8889,
+    0.7022
+   ],
+   "chapter": 8,
+   "title": "What Prosperity Is Not",
+   "pdf": 103,
+   "opener_text_title": "WHAT PROSPERITY IS NOT"
+  },
+  {
+   "page": "toc1",
+   "label": "Part Three: What Is So Important About Prosperity?",
+   "printed": "97",
+   "uv": [
+    0.1111,
+    0.7252,
+    0.8889,
+    0.7537
+   ],
+   "kind": "part"
+  },
+  {
+   "page": "toc1",
+   "label": "9  Does God Want You to Be a Millionaire?",
+   "printed": "99",
+   "uv": [
+    0.1111,
+    0.7604,
+    0.8889,
+    0.7901
+   ],
+   "chapter": 9,
+   "title": "Does God Want You to Be a Millionaire?",
+   "pdf": 115,
+   "opener_text_title": "DOES GOD WANT YOU TO BE A MILLIONAIRE?"
+  },
+  {
+   "page": "toc1",
+   "label": "10  The Prophetic Answer",
+   "printed": "109",
+   "uv": [
+    0.1111,
+    0.7959,
+    0.8889,
+    0.8256
+   ],
+   "chapter": 10,
+   "title": "The Prophetic Answer",
+   "pdf": 125,
+   "opener_text_title": "THE PROPHETIC ANSWER"
+  },
+  {
+   "page": "toc1",
+   "label": "11  Why Preachers Must Preach Prosperity",
+   "printed": "117",
+   "uv": [
+    0.1111,
+    0.8314,
+    0.8889,
+    0.8611
+   ],
+   "chapter": 11,
+   "title": "Why Preachers Must Preach Prosperity",
+   "pdf": 133,
+   "opener_text_title": "WHY PREACHERS MUST PREACH PROSPERITY THE MYTH OF AUTOMATIC PROSPERITY"
+  },
+  {
+   "page": "toc1",
+   "label": "12  The Prosperity-Persecution Paradox",
+   "printed": "127",
+   "uv": [
+    0.1111,
+    0.8669,
+    0.8889,
+    0.8966
+   ],
+   "chapter": 12,
+   "title": "The Prosperity-Persecution Paradox",
+   "pdf": 143,
+   "opener_text_title": "THE PROSPERITY- PERSECUTION PARADOX"
+  },
+  {
+   "page": "toc2",
+   "label": "Part Four: Exposing Anti-Prosperity Lies",
+   "printed": "139",
+   "uv": [
+    0.1111,
+    0.0863,
+    0.8889,
+    0.1147
+   ],
+   "kind": "part"
+  },
+  {
+   "page": "toc2",
+   "label": "13  Countering Logical Fallacies",
+   "printed": "141",
+   "uv": [
+    0.1111,
+    0.1215,
+    0.8889,
+    0.1512
+   ],
+   "chapter": 13,
+   "title": "Countering Logical Fallacies",
+   "pdf": 157,
+   "opener_text_title": "COUNTERING LOGICAL FALLACIES"
+  },
+  {
+   "page": "toc2",
+   "label": "Part Five: Counting the Cost",
+   "printed": "179",
+   "uv": [
+    0.1111,
+    0.1742,
+    0.8889,
+    0.2027
+   ],
+   "kind": "part"
+  },
+  {
+   "page": "toc2",
+   "label": "14  The American Gospel",
+   "printed": "181",
+   "uv": [
+    0.1111,
+    0.2094,
+    0.8889,
+    0.2391
+   ],
+   "chapter": 14,
+   "title": "The American Gospel",
+   "pdf": 197,
+   "opener_text_title": "THE AMERICAN GOSPEL become a dirty word in large portions of the Church?"
+  },
+  {
+   "page": "toc2",
+   "label": "15  Capitalism: The Child of Revival",
+   "printed": "195",
+   "uv": [
+    0.1111,
+    0.2449,
+    0.8889,
+    0.2746
+   ],
+   "chapter": 15,
+   "title": "Capitalism: The Child of Revival",
+   "pdf": 211,
+   "opener_text_title": "CAPITALISM T HE CHILD OF REVI VAL"
+  },
+  {
+   "page": "toc2",
+   "label": "16  Combatting Christian Socialism",
+   "printed": "207",
+   "uv": [
+    0.1111,
+    0.2804,
+    0.8889,
+    0.3101
+   ],
+   "chapter": 16,
+   "title": "Combatting Christian Socialism",
+   "pdf": 223,
+   "opener_text_title": "COMBATING CHRISTIAN SOCIALISM"
+  },
+  {
+   "page": "toc2",
+   "label": "17  The Shocking Economics of Evangelism",
+   "printed": "219",
+   "uv": [
+    0.1111,
+    0.3159,
+    0.8889,
+    0.3456
+   ],
+   "chapter": 17,
+   "title": "The Shocking Economics of Evangelism",
+   "pdf": 235,
+   "opener_text_title": "THE SHOCKING ECONOMICS OF EVANGELISM"
+  },
+  {
+   "page": "toc2",
+   "label": "18  The Question No One Is Asking",
+   "printed": "229",
+   "uv": [
+    0.1111,
+    0.3514,
+    0.8889,
+    0.3811
+   ],
+   "chapter": 18,
+   "title": "The Question No One Is Asking",
+   "pdf": 245,
+   "opener_text_title": "THE QUESTION NO ONE IS ASKING"
+  },
+  {
+   "page": "toc2",
+   "label": "Part Six: The Wealth Transfer",
+   "printed": "235",
+   "uv": [
+    0.1111,
+    0.4042,
+    0.8889,
+    0.4326
+   ],
+   "kind": "part"
+  },
+  {
+   "page": "toc2",
+   "label": "19  Fishers of Men",
+   "printed": "237",
+   "uv": [
+    0.1111,
+    0.4394,
+    0.8889,
+    0.4691
+   ],
+   "chapter": 19,
+   "title": "Fishers of Men",
+   "pdf": 253,
+   "opener_text_title": "FISHERS OF MEN"
+  },
+  {
+   "page": "toc2",
+   "label": "20  The Rhythm of Kingdom Economics",
+   "printed": "247",
+   "uv": [
+    0.1111,
+    0.4749,
+    0.8889,
+    0.5046
+   ],
+   "chapter": 20,
+   "title": "The Rhythm of Kingdom Economics",
+   "pdf": 263,
+   "opener_text_title": "THE RHYTHM OF KINGDOM ECONOMICS"
+  },
+  {
+   "page": "toc2",
+   "label": "21  Middle No More: The Lie of the Middle Class",
+   "printed": "259",
+   "uv": [
+    0.1111,
+    0.5104,
+    0.8889,
+    0.5401
+   ],
+   "chapter": 21,
+   "title": "Middle No More: The Lie of the Middle Class",
+   "pdf": 275,
+   "opener_text_title": "MIDDLE NO MORE THE LIE OF THE M I DDLE CLASS"
+  },
+  {
+   "page": "toc2",
+   "label": "22  Prosperity Is Not Instant",
+   "printed": "269",
+   "uv": [
+    0.1111,
+    0.5459,
+    0.8889,
+    0.5756
+   ],
+   "chapter": 22,
+   "title": "Prosperity Is Not Instant",
+   "pdf": 285,
+   "opener_text_title": "PROSPERITY IS NOT INSTANT"
+  },
+  {
+   "page": "toc2",
+   "label": "23  Ten Debt-Destroying Strategies",
+   "printed": "279",
+   "uv": [
+    0.1111,
+    0.5814,
+    0.8889,
+    0.6111
+   ],
+   "chapter": 23,
+   "title": "Ten Debt-Destroying Strategies",
+   "pdf": 295,
+   "opener_text_title": ""
+  },
+  {
+   "page": "toc2",
+   "label": "Part Seven: Sowing and Reaping—It’s the Law!",
+   "printed": "291",
+   "uv": [
+    0.1111,
+    0.6342,
+    0.8889,
+    0.6626
+   ],
+   "kind": "part"
+  },
+  {
+   "page": "toc2",
+   "label": "24  What About “Seed Faith”?",
+   "printed": "293",
+   "uv": [
+    0.1111,
+    0.6693,
+    0.8889,
+    0.699
+   ],
+   "chapter": 24,
+   "title": "What About “Seed Faith”?",
+   "pdf": 309,
+   "opener_text_title": "WHAT ABOUT “SEED FAITH”?"
+  },
+  {
+   "page": "toc2",
+   "label": "25  Should Christians Sow Financial Seed and Expect a Harvest?",
+   "printed": "309",
+   "uv": [
+    0.1111,
+    0.7048,
+    0.8889,
+    0.7592
+   ],
+   "chapter": 25,
+   "title": "Should Christians Sow Financial Seed and Expect a Harvest?",
+   "pdf": 325,
+   "opener_text_title": "SHOULD CHRISTIANS SOW FINANCIAL SEED AND EXPECT A HARVEST?"
+  },
+  {
+   "page": "toc2",
+   "label": "26  The Hundredfold Return",
+   "printed": "323",
+   "uv": [
+    0.1111,
+    0.765,
+    0.8889,
+    0.7947
+   ],
+   "chapter": 26,
+   "title": "The Hundredfold Return",
+   "pdf": 339,
+   "opener_text_title": ""
+  },
+  {
+   "page": "toc2",
+   "label": "27  Was Jesus Poor?",
+   "printed": "333",
+   "uv": [
+    0.1111,
+    0.8005,
+    0.8889,
+    0.8302
+   ],
+   "chapter": 27,
+   "title": "Was Jesus Poor?",
+   "pdf": 349,
+   "opener_text_title": "WAS JESUS POOR?"
+  },
+  {
+   "page": "toc2",
+   "label": "Notes",
+   "printed": "359",
+   "uv": [
+    0.1111,
+    0.853,
+    0.8889,
+    0.8827
+   ],
+   "kind": "front"
+  },
+  {
+   "page": "toc2",
+   "label": "About the Author",
+   "printed": "368",
+   "uv": [
+    0.1111,
+    0.8885,
+    0.8889,
+    0.9182
+   ],
+   "kind": "front"
+  }
+ ]
+}

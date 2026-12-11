@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>They Lied to You About Prosperity · Alan DiDio</title>
+<meta name="claude:search" content="An interactive 3D scene of the book They Lied to You About Prosperity resting on a desk in a warm, sunlit library. The camera glides along the spine and the cover opens to the contents; you drag to look around, click a chapter to flip to its opening page, or pick the book up to turn it and see the back cover. A photoreal product-reveal page, like a virtual bookstore display.">
+<meta name="description" content="Open the book: They Lied to You About Prosperity by Alan DiDio. Explore the contents and the first page of every chapter.">
+<link rel="preload" href="assets/poster.webp" as="image">
+<style>
+  :root { --bg: #0b0806; --accent: #c9a25a; --text: #efe6d6; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; margin: 0; height: 100%; background: var(--bg); color: var(--text); overflow: hidden;
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; -webkit-font-smoothing: antialiased; }
+  #stage { position: fixed; inset: 0; touch-action: none; }
+  #stage canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+  #introVideo { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; z-index: 2; }
+
+  /* loader: the poster (Cycles still of the same set) with a thin progress line */
+  #loader { position: fixed; inset: 0; z-index: 5; display: grid; place-items: end center; padding-bottom: 9vh;
+    background: var(--bg) url("assets/poster.webp") center / cover no-repeat; transition: opacity .9s ease, visibility .9s; }
+  #loader::before { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.55)); }
+  #loader.done { opacity: 0; visibility: hidden; }
+  #fade { position: fixed; inset: 0; z-index: 4; background: #0b0806; opacity: 0; pointer-events: none; transition: opacity .45s ease; }
+  #fade.on { opacity: 1; }
+  .load { position: relative; width: min(280px, 60vw); text-align: center; }
+  .track { height: 1px; background: rgba(239,230,214,.22); overflow: hidden; }
+  #bar { height: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform .25s ease; }
+  #pct { margin-top: 12px; font-size: 11px; letter-spacing: .32em; text-transform: uppercase; opacity: .75; }
+
+  /* UI */
+  #ui { position: fixed; inset: 0; pointer-events: none; z-index: 3; }
+  #ui > * { pointer-events: auto; }
+  .btn { font: inherit; font-size: 12px; letter-spacing: .22em; text-transform: uppercase; color: var(--text);
+    background: rgba(14,10,8,.42); border: 1px solid rgba(239,230,214,.28); border-radius: 999px; padding: 11px 20px;
+    white-space: nowrap; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); cursor: pointer; transition: background .25s, border-color .25s, opacity .4s; }
+  .btn:hover, .btn:focus-visible { background: rgba(14,10,8,.7); border-color: var(--accent); outline: none; }
+  #cta { position: absolute; right: max(22px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom));
+    text-decoration: none; color: #1a120c; background: linear-gradient(180deg, #e2c27f, var(--accent)); border: 0;
+    font-weight: 600; padding: 14px 24px; box-shadow: 0 8px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    opacity: 0; transform: translateY(8px); transition: opacity .8s ease .2s, transform .8s ease .2s, filter .2s; }
+  #ui.live #cta { opacity: 1; transform: none; }
+  #cta:hover, #cta:focus-visible { filter: brightness(1.08); outline: none; }
+  .tl { position: absolute; left: max(22px, env(safe-area-inset-left)); bottom: max(22px, env(safe-area-inset-bottom)); display: flex; gap: 10px; }
+  .ic { width: 14px; height: 14px; vertical-align: -2px; margin-right: 8px; }
+  #skip { position: absolute; right: max(22px, env(safe-area-inset-right)); top: max(22px, env(safe-area-inset-top)); }
+  #hint { position: absolute; left: 50%; top: max(24px, env(safe-area-inset-top)); transform: translate(-50%, -6px);
+    font-size: 12px; letter-spacing: .26em; text-transform: uppercase; opacity: 0; transition: opacity 1s, transform 1s;
+    text-shadow: 0 1px 12px rgba(0,0,0,.8); pointer-events: none; white-space: nowrap; }
+  #hint.show { opacity: .85; transform: translate(-50%, 0); }
+  #tip { position: fixed; left: 0; top: 0; z-index: 4; pointer-events: none; font-size: 15px; font-style: italic;
+    padding: 7px 12px; background: rgba(12,8,6,.78); border-left: 2px solid var(--accent); border-radius: 2px;
+    opacity: 0; transition: opacity .18s; max-width: 340px; }
+  #tip.show { opacity: 1; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sr:focus-within { position: fixed; left: 16px; top: 16px; width: auto; height: auto; clip: auto; z-index: 6;
+    background: rgba(12,8,6,.92); padding: 12px; max-height: 80vh; overflow: auto; }
+  .sr ul { list-style: none; margin: 0; padding: 0; }
+  .sr button { font: inherit; color: var(--text); background: none; border: 0; padding: 4px 0; text-align: left; cursor: pointer; }
+  #loader.error #pct { letter-spacing: .05em; text-transform: none; font-size: 14px; }
+  @media (max-width: 640px) {
+    .btn { font-size: 11px; padding: 10px 15px; letter-spacing: .16em; }
+    #cta { padding: 13px 18px; }
+    #hint { font-size: 10px; letter-spacing: .18em; }
+  }
+  @media (max-width: 560px) {
+    #cta { left: 50%; right: auto; transform: translateX(-50%); bottom: max(18px, env(safe-area-inset-bottom)); }
+    #ui.live #cta { transform: translateX(-50%); }
+    .tl { left: 50%; transform: translateX(-50%); bottom: calc(max(18px, env(safe-area-inset-bottom)) + 60px); }
+  }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "./vendor/three/build/three.module.min.js",
+    "three/addons/": "./vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+  <div id="stage" aria-label="3D view of the book on a desk. Drag to look around."></div>
+  <video id="introVideo" hidden muted playsinline preload="auto"></video>
+
+  <div id="ui">
+    <a id="cta" class="btn" href="#">Get your copy</a>
+    <div class="tl">
+      <button id="contentsBtn" class="btn" hidden>Contents</button>
+      <button id="closeBtn" class="btn" hidden>Close book</button>
+      <button id="openBtn" class="btn" hidden>Open the book</button>
+      <button id="inspectBtn" class="btn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Pick up</button>
+      <button id="putBtn" class="btn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M20 4v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Put down</button>
+      <button id="replayBtn" class="btn" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor"/></svg>Replay intro</button>
+    </div>
+    <button id="skip" class="btn" hidden>Skip intro</button>
+    <div id="hint"></div>
+    <nav class="sr" aria-label="Chapters"><ul id="chapterList"></ul></nav>
+  </div>
+  <div id="fade"></div>
+  <div id="tip" role="tooltip"></div>
+  <div id="live" class="sr" aria-live="polite"></div>
+
+  <div id="loader"><div class="load"><div class="track"><div id="bar"></div></div><div id="pct">Loading</div></div></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
