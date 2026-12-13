@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TMOQ4c78YCeMhczbsgsRMsjURPF9VHKK2Gkd+UdJQ90=' 'sha256-SsLBF3hBNNjdN8S1pinxaF/7dHx7fUyW2qBlsThbUQ0=' 'sha256-r3tdSJxCg0B1DKDlN+AgW9F0D4rwZdxLZa6Xc0F5CAo='; style-src 'self' 'sha256-azSh+094nyizdAN/sDANvbn68EZVUQj9XFWqvNhGl6Y='; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; font-src 'self'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>They Lied to You About Prosperity · Alan DiDio</title>
-<meta name="claude:search" content="An interactive 3D scene of the book They Lied to You About Prosperity resting on a desk in a warm, sunlit library. The camera glides along the spine and the cover opens to the contents; you drag to look around, click a chapter to flip to its opening page, or pick the book up to turn it and see the back cover. A photoreal product-reveal page, like a virtual bookstore display.">
 <meta name="description" content="Open the book: They Lied to You About Prosperity by Alan DiDio. Explore the contents and the first page of every chapter.">
 <link rel="preload" href="assets/poster.webp" as="image">
 <style>
@@ -76,7 +78,8 @@ window.__errs = [];
 addEventListener("error", function (e) { __errs.push((e.message || "error") + (e.filename ? " (" + e.filename.split("/").pop() + ")" : "")); }, true);
 addEventListener("unhandledrejection", function (e) { __errs.push(String((e.reason && e.reason.message) || e.reason)); });
 /* no WebGL (graphics acceleration off, old PC, remote desktop): the same book, interactive, from frames rendered off the real scene (js/flat.js) */
-function hasGL() { try { var c = document.createElement("canvas"); return !!(window.WebGLRenderingContext && (c.getContext("webgl2") || c.getContext("webgl"))); } catch (e) { return false; } }
+function hasGL() { try { var c = document.createElement("canvas"); return !!(window.WebGL2RenderingContext && c.getContext("webgl2")); } catch (e) { return false; } }   // three r170 needs WebGL2
+window.__showFallback = showFallback;
 function showFallback() {
   if (window.__fallback) return; window.__fallback = true;
   var st = document.getElementById("stage"); if (st) st.innerHTML = "";
@@ -84,8 +87,8 @@ function showFallback() {
 }
 window.__noGL = !hasGL() || /[?&]fallback/.test(location.search);
 if (window.__noGL) document.addEventListener("DOMContentLoaded", showFallback);
-setInterval(function () {
-  if (window.__book) return;
+var diag = setInterval(function () {
+  if (window.__book || window.__failed || window.__fallback) { clearInterval(diag); return; }
   if (__errs.some(function (m) { return /WebGL/i.test(m); })) { showFallback(); return; }
   var p = document.getElementById("pct"); if (!p || performance.now() < 25000) return;
   var w = window.__pending && window.__pending.length ? "Still loading: " + window.__pending.slice(0, 4).join(", ") : "Still starting";
@@ -101,7 +104,7 @@ setInterval(function () {
 </script>
 </head>
 <body>
-  <div id="stage" aria-label="3D view of the book on a desk. Drag to look around."></div>
+  <div id="stage" role="img" aria-label="3D view of the book on a desk. Drag to look around."></div>
   <video id="introVideo" hidden muted playsinline preload="auto"></video>
 
   <div id="ui">
@@ -124,6 +127,6 @@ setInterval(function () {
 
   <div id="loader"><div class="load"><div class="track"><div id="bar"></div></div><div id="pct">Loading</div></div></div>
 
-  <script type="module">if (!window.__noGL) import("./js/main.js");</script>
+  <script type="module">if (!window.__noGL) import("./js/main.js").catch(function () { window.__showFallback(); });</script>
 </body>
 </html>

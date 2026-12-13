@@ -513,6 +513,11 @@ export class Book {
   update(dt) {
     for (const t of this.tasks) t.step(dt);
     this.tasks = this.tasks.filter((t) => !t.done);
+    // nothing moved since the last rebuild: keep the geometry as it is (saves CPU, battery and GC stutter at rest)
+    const anyBusy = this.leaves.some((l) => l.busy);
+    const key = this.coverAngle + "|" + this.f + "|" + this.lift;
+    if (!anyBusy && key === this._shapeKey) { this.hl.amt.value += (this.hl.target - this.hl.amt.value) * Math.min(1, dt * 12); return; }
+    this._shapeKey = anyBusy ? null : key;
 
     const a = this.coverAngle;
     const open = smooth(clamp(a, 0, 1));
@@ -560,6 +565,26 @@ export class Book {
       const u = (x - G[0]) / Math.max(1e-6, rTop[NSEG][0] - G[0]);
       return y0 + (y1 - y0) * clamp((x - x0) / Math.max(1e-7, x1 - x0), 0, 1) + 0.00008 + (open * (0.001 + 0.004 * thinR)) * Math.pow(u, 4) + C + CLR;
     };
+    // spine inside polylines from G to each hinge (the left side needs only the cover's REST shape)
+    const frontRestIn = this._inner(frontRest, [0, 1]);
+    const L = this._half(G, -1, spL, frontRestIn, tl, 1, thinL, frontRest[CN]);
+    // Drew 12-13: the cover is always the outermost layer. While it swings, each part of it stays on the far side of
+    // every turning leaf (angle >= the leaf's at the same distance from the spine), so a page can never show through it
+    let leafMax = null;
+    if (a < 0.999 && this.leaves.some((l) => l.busy)) {
+      const wR = R.top.map(([x, y]) => [G[0] + x, y]), wL = L.top.map(([x, y]) => [G[0] - x, y]);
+      const angOf = (w) => { const out = []; for (let i = 0; i < NSEG; i++) out.push(Math.atan2(w[i + 1][1] - w[i][1], w[i + 1][0] - w[i][0])); return out; };
+      const aR = angOf(wR), aL = angOf(wL).map((x) => (x < 0 ? x + 2 * Math.PI : x));
+      leafMax = new Float64Array(NSEG).fill(-1e9);
+      for (const lf of this.leaves) {
+        if (!lf.busy) continue;
+        const lag = 0.26 * lf.var;
+        for (let i = 0; i < NSEG; i++) {
+          const k = easeInOut(clamp(lf.p * (1 + lag) - lag * Math.pow((i + 0.5) / NSEG, 1.5), 0, 1));
+          leafMax[i] = Math.max(leafMax[i], aR[i] + (aL[i] - aR[i]) * k);
+        }
+      }
+    }
     // the front cover swings over the spine, bending as it goes (its far end trails), and settles into its rest shape
     let frontOut = frontRest;
     if (a < 0.999) {
@@ -576,7 +601,8 @@ export class Book {
       frontOut = [[F[0], F[1]]];
       for (let i = 0; i < CN; i++) {
         const s = (i + 0.5) / CN;
-        const an = (th - lag * Math.pow(s, 1.6)) * (1 - w) + angR[i] * w;
+        let an = (th - lag * Math.pow(s, 1.6)) * (1 - w) + angR[i] * w;
+        if (leafMax) an = Math.max(an, leafMax[Math.min(NSEG - 1, Math.floor(s * NSEG))] + 0.035);
         const [x, y] = frontOut[i];
         let nx = x + Math.cos(an) * segLen, ny = Math.max(0, y + Math.sin(an) * segLen);
         const fl = floorAt(nx);
@@ -590,10 +616,7 @@ export class Book {
     const frontIn = this._inner(frontOut, a > 0.5 ? [0, 1] : [inward[0], -1]);
     this._writeCover(this.backCover, backOut, backIn);
     this._writeCover(this.frontCover, frontOut, frontIn);
-    const frontRestIn = a < 0.999 ? this._inner(frontRest, [0, 1]) : frontIn;
 
-    // spine inside polylines from G to each hinge
-    const L = this._half(G, -1, spL, frontRestIn, tl, 1, thinL, frontRest[CN]);
     // closed / opening: the right page lies flat under the cover
     this.right.position.set(G[0], 0, 0); this.left.position.set(G[0], 0, 0);
     const curlR = open * (0.001 + 0.004 * thinR), curlL = 0.001 + 0.004 * thinL;

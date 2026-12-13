@@ -21,6 +21,8 @@ const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const params = new URLSearchParams(location.search);
+// inside another site's page (iframe): never trap the host page's scrolling (vertical swipes and the wheel scroll the page)
+const EMBED = window.self !== window.top || params.has("embed");
 
 // ---------------------------------------------------------------- quality tier
 const coarse = window.matchMedia("(pointer: coarse)").matches;
@@ -80,35 +82,65 @@ const SET_PARTS = {
   props: { rough: 0.7, env: 0.25 },
 };
 
+const TIERED = [];   // [key in R, path with {pt}, loader options] for every texture that has a hi / lo pair
+// swap each light texture for its sharp twin, one file at a time after the first frame. GPU textures have a fixed
+// size, so the sharp image gets a NEW texture (a clone keeps every wrap / repeat / colour-space setting made on the
+// light one) and every material property or shader uniform that pointed at the old one is pointed at the new one.
+function retarget(old, nt) {
+  const seen = new Set();
+  scene.traverse((o) => {
+    const mats = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : [];
+    for (const m of mats) {
+      if (seen.has(m)) continue; seen.add(m);
+      for (const k of Object.keys(m)) if (m[k] === old) m[k] = nt;
+      if (m.uniforms) for (const u of Object.values(m.uniforms)) if (u && u.value === old) u.value = nt;
+    }
+  });
+  if (book && book.tex) for (const k of Object.keys(book.tex)) if (book.tex[k] === old) book.tex[k] = nt;
+}
+async function upgradeTextures(R) {
+  for (const [key, path, opts] of TIERED) {
+    const t = R[key];
+    if (!t) continue;
+    try {
+      const hi = await loadTex(path.replace("{pt}", "hi"), opts);
+      const nt = t.clone(); nt.source = hi.source; nt.needsUpdate = true;
+      retarget(t, nt); R[key] = nt; t.dispose();
+    } catch (e) { /* keep the light one */ }
+  }
+}
 async function loadAll() {
   window.__pending = ["set_info.json", "toc.json"];
   const setInfo = await loadJSON(A + "set/set_info.json");
   const toc = await loadJSON(A + "toc.json");
-  const pt = HI ? "hi" : "lo";
+  // everyone starts on the light ("lo") textures so the book appears fast; on capable screens the sharp ("hi") set
+  // replaces them in place a moment later (upgradeTextures). The contents pages are read at once, so they start sharp.
+  const pt = "lo", ptPages = HI ? "hi" : "lo";
+  const T = (key, path, opts) => { TIERED.push([key, path, opts]); return loadTex(path.replace("{pt}", pt), opts); };
   const jobs = {
-    env: new Promise((res) => new RGBELoader(manager).load(A + "set/env.hdr", res, undefined, () => res(null))),
+    env: new Promise((res) => new RGBELoader(manager).load(A + "set/env_512.hdr", res, undefined, () => res(null))),
     gobo: loadTex(A + "set/gobo.webp", { srgb: false }).catch(() => null),
     room_glb: loadGLB(`${A}room/room_static.glb`).catch(() => null),
-    room_books: fetch(`${A}room/room_books.bin`).then((r) => r.arrayBuffer()).then((b) => new Float32Array(b)).catch(() => null),
-    room_atlas: loadTex(`${A}room/${pt}/spines.webp`, { flipY: false }).catch(() => null),
-    room_lm_static: loadTex(`${A}room/${pt}/lm_room_static.webp`, { srgb: false, flipY: false }).catch(() => null),
-    room_lm_books: loadTex(`${A}room/${pt}/lm_room_books.webp`, { srgb: false }).catch(() => null),
-    room_floor: loadTex(`${A}room/${pt}/floor.webp`, { flipY: false }).catch(() => null),
-    room_walnut: loadTex(`${A}room/${pt}/walnut.webp`, { flipY: false }).catch(() => null),
-    room_leather: loadTex(`${A}room/${pt}/leather.webp`, { flipY: false }).catch(() => null),
-    room_rug: loadTex(`${A}room/${pt}/rug.webp`, { flipY: false }).catch(() => null),
-    room_globe: loadTex(`${A}room/${pt}/globe.webp`, { flipY: false }).catch(() => null),
-    front: loadTex(`${A}book/${pt}/cover_front.webp`),
-    back: loadTex(`${A}book/${pt}/cover_back.webp`),
-    spine: loadTex(`${A}book/${pt}/cover_spine.webp`),
-    toc1: loadTex(`${A}pages/${pt}/toc1.webp`),
+    room_books: fetch(`${A}room/room_books.bin`).then((r) => { if (!r.ok || /html/i.test(r.headers.get("content-type") || "")) throw new Error("room_books"); return r.arrayBuffer(); }).then((b) => new Float32Array(b)).catch(() => null),
+    room_atlas: T("room_atlas", `${A}room/{pt}/spines.webp`, { flipY: false }).catch(() => null),
+    room_lm_static: T("room_lm_static", `${A}room/{pt}/lm_room_static.webp`, { srgb: false, flipY: false }).catch(() => null),
+    room_lm_books: T("room_lm_books", `${A}room/{pt}/lm_room_books.webp`, { srgb: false }).catch(() => null),
+    room_floor: T("room_floor", `${A}room/{pt}/floor.webp`, { flipY: false }).catch(() => null),
+    room_walnut: T("room_walnut", `${A}room/{pt}/walnut.webp`, { flipY: false }).catch(() => null),
+    room_leather: T("room_leather", `${A}room/{pt}/leather.webp`, { flipY: false }).catch(() => null),
+    room_rug: T("room_rug", `${A}room/{pt}/rug.webp`, { flipY: false }).catch(() => null),
+    room_globe: T("room_globe", `${A}room/{pt}/globe.webp`, { flipY: false }).catch(() => null),
+    front: T("front", `${A}book/{pt}/cover_front.webp`),
+    back: T("back", `${A}book/{pt}/cover_back.webp`),
+    spine: T("spine", `${A}book/{pt}/cover_spine.webp`),
+    toc1: loadTex(`${A}pages/${ptPages}/toc1.webp`),
     paperN: loadTex(`${A}book/paper_n.webp`, { srgb: false }).catch(() => null),
     coverR: loadTex(`${A}book/cover_r.webp`, { srgb: false }).catch(() => null),
-    toc2: loadTex(`${A}pages/${pt}/toc2.webp`),
+    toc2: loadTex(`${A}pages/${ptPages}/toc2.webp`),
   };
   for (const k of Object.keys(SET_PARTS)) {
     jobs["glb_" + k] = loadGLB(`${A}set/set_${k}.glb`).catch(() => null);
-    jobs["lm_" + k] = loadTex(`${A}set/${pt}/lm_${k}.webp`, { flipY: false }).catch(() => null);
+    jobs["lm_" + k] = T("lm_" + k, `${A}set/{pt}/lm_${k}.webp`, { flipY: false }).catch(() => null);
   }
   window.__pending = Object.keys(jobs);
   for (const [k, p] of Object.entries(jobs)) Promise.resolve(p).finally(() => { window.__pending = window.__pending.filter((x) => x !== k); });
@@ -196,7 +228,7 @@ function buildSet(R) {
 
   // the library around the desk: real geometry with baked Cycles light (round 2), haze by fog
   const room = info.room2;
-  if (room && R.room_glb && R.room_books) {
+  if (room && R.room_glb && R.room_books && R.room_atlas && R.room_lm_static && R.room_lm_books) {
     scene.add(makeLibrary({ glb: R.room_glb, books: R.room_books, atlas: R.room_atlas, lmStatic: R.room_lm_static, lmBooks: R.room_lm_books,
       maps: { floor: R.room_floor, walnut: R.room_walnut, leather: R.room_leather, rug: R.room_rug, globe: R.room_globe }, info: room }));
     scene.fog = new THREE.FogExp2(new THREE.Color(0.075, 0.056, 0.04), 0.075);
@@ -262,7 +294,7 @@ function buildBook(R) {
   scene.add(book.group);
   book.sheetL.castShadow = book.sheetR.castShadow = false;
   book.group.updateMatrixWorld(true);
-  prepNotesFlatten(R);
+  if (R.glb_props) prepNotesFlatten(R);
   pickables.push(book.sheetL, book.sheetR, book.frontCover, book.backCover, book.spine, book.blockR.mesh, book.blockL.mesh);
 
   // the book's resting pose on the desk (inspect mode lifts it off and brings it back here)
@@ -280,11 +312,22 @@ function buildBook(R) {
   contact.rotation.x = -Math.PI / 2; contact.position.y = 0.0003; contact.renderOrder = -1;
   deskAnchor.add(contact);
 
-  // load the chapter openers in the background (only the first page of each chapter exists)
-  const pt = HI ? "hi" : "lo";
-  for (const n of chs) {
-    loadTexDirect(`${A}pages/${pt}/ch${String(n).padStart(2, "0")}.webp`).then((t) => { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); chapterTex.set(n, t); });
+  // chapter openers load on demand (hover / click) and then quietly in the background once the book is up
+}
+// only the first page of each chapter exists; fetch it when it is about to be needed, never all of them at start
+const chapterJobs = new Map();
+function ensureChapter(n) {
+  if (!chapterJobs.has(n)) {
+    const pt = HI ? "hi" : "lo";
+    chapterJobs.set(n, loadTexDirect(`${A}pages/${pt}/ch${String(n).padStart(2, "0")}.webp`)
+      .then((t) => { t.anisotropy = renderer.capabilities.getMaxAnisotropy(); chapterTex.set(n, t); return t; })
+      .catch((e) => { chapterJobs.delete(n); throw e; }));
   }
+  return chapterJobs.get(n);
+}
+async function prefetchChapters() {   // one at a time, so it never competes with what the reader is doing
+  await new Promise((r) => setTimeout(r, 2500));
+  for (const n of enabledChapters) { try { await ensureChapter(n); } catch (e) { /* try again on demand */ } }
 }
 // the loose notes under the book curl up a few mm; where the open book's left half lies on them, press them flat
 let notes = null;
@@ -509,6 +552,7 @@ function startInteractive(mode) {
   controls.addEventListener("start", () => (state.lastInput = performance.now()));
   controls.addEventListener("change", () => (state.lastInput = performance.now()));
   controls.update();
+  if (EMBED) { controls.enableZoom = false; renderer.domElement.style.touchAction = "pan-y"; }
 
   if (CONFIG.showHint) {
     $("hint").textContent = coarse ? "Drag to look around · tap a chapter" : "Drag to look around · click a chapter";
@@ -527,7 +571,10 @@ function updateButtons() {
   $("inspectBtn").hidden = insp || !["closed", "contents", "chapter"].includes(state.mode);
   $("putBtn").hidden = !insp;
   $("replayBtn").hidden = CONFIG.intro.mode === "none" || !["closed", "contents", "chapter", "inspect"].includes(state.mode);
+  // while something is moving, no button that would do nothing (same as the no-WebGL viewer)
+  if (state.busy) for (const id of ["contentsBtn", "closeBtn", "openBtn", "inspectBtn", "putBtn", "replayBtn"]) $(id).hidden = true;
 }
+function resetInspectInput() { insp.pointers.clear(); insp.drag = null; insp.pinch = null; insp.vx = insp.vy = 0; }
 
 // ---------------------------------------------------------------- replay intro (Drew 12-11)
 let replaying = false;
@@ -581,6 +628,7 @@ function tweenTask(dur, fn) {
 }
 async function pickUp() {
   run(async () => {
+    resetInspectInput();
     if (state.mode === "contents" || state.mode === "chapter") {
       if (book.f > 0.001) await book.flipTo(0, "blank", "blank", { leaves: 6, dur: 0.75, stagger: 0.09 });
       await book.closeCover(1.4);
@@ -613,6 +661,7 @@ async function pickUp() {
 }
 async function putDown() {
   run(async () => {
+    resetInspectInput();
     state.mode = "lowering"; updateButtons();
     const c0 = BOOK_CENTER.clone().applyQuaternion(book.group.quaternion).add(book.group.position);
     const q0 = book.group.quaternion.clone();
@@ -656,17 +705,19 @@ async function flipToContents(opts = {}) {
 }
 
 async function run(fn) {
-  if (state.busy) return; state.busy = true; setTip(null); book.setHighlight(null);
+  if (state.busy) return; state.busy = true; setTip(null); book.setHighlight(null); updateButtons();
   try { await fn(); } finally { state.busy = false; updateButtons(); }
 }
 
 function goChapter(n) {
   const e = tocEntries.find((x) => x.chapter === n);
   if (!e || !enabledChapters.has(n)) return;
+  if (state.mode === "chapter" && state.chapter === n) return;      // already open on it
   run(async () => {
+    // wait for the page image if it is still on its way (before anything moves, so a failure leaves the book as it was)
+    try { await Promise.race([ensureChapter(n), new Promise((_, rej) => setTimeout(() => rej(new Error("slow")), 15000))]); }
+    catch (err) { announce("That page could not load. Check the connection and try again."); return; }
     if (state.mode === "closed") await openBook(false);
-    // wait for the page image if it is still on its way
-    for (let i = 0; i < 60 && !chapterTex.has(n); i++) await new Promise((r) => setTimeout(r, 50));
     const f1 = chF(e.pdf);
     await book.flipTo(f1, "backlink", "ch" + n, { leaves: leavesFor(book.f, f1), dur: 0.9, stagger: 0.12 });
     state.mode = "chapter"; state.chapter = n;
@@ -734,7 +785,7 @@ function onMove(ev) {
   if (state.mode === "contents") {
     const t = tocHit(hit);
     if (t && enabledChapters.has(t.e.chapter)) {
-      book.setHighlight(t.side, t.e.uv); cursor = "pointer";
+      book.setHighlight(t.side, t.e.uv); cursor = "pointer"; ensureChapter(t.e.chapter).catch(() => {});
       setTip(`Chapter ${t.e.chapter} · ${t.e.title}`, ev);
     } else { book.setHighlight(null); setTip(null); }
   }
@@ -797,13 +848,25 @@ function setTip(text, ev) {
 }
 function announce(t) { $("live").textContent = t; }
 
+// ---------------------------------------------------------------- lost graphics context
+// phones drop the GPU context when memory runs low or the tab sleeps: try to get it back, else switch to the
+// frame-based viewer so the page never sits black
+let glLost = false;
+renderer.domElement.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault(); glLost = true;
+  setTimeout(() => { if (glLost && window.__showFallback) { renderer.domElement.remove(); window.__showFallback(); } }, 4000);
+});
+renderer.domElement.addEventListener("webglcontextrestored", () => { if (glLost) location.reload(); });
+
 // ---------------------------------------------------------------- loop
 const clock = new THREE.Clock();
 let dofAmt = 0;
-const CAPTURE = params.has("capture");   // offline frame capture for the no-WebGL viewer: the page steps time itself
+const CAPTURE = params.has("capture") && /^(localhost|127\.0\.0\.1)$/.test(location.hostname);   // offline frame capture for the no-WebGL viewer: the page steps time itself
+let frameErrors = 0;
 function frame() {
-  tick(Math.min(clock.getDelta(), 1 / 20));
-  if (!CAPTURE) requestAnimationFrame(frame);
+  if (!CAPTURE && !glLost) requestAnimationFrame(frame);   // schedule first: one bad frame must not stop the page
+  try { tick(Math.min(clock.getDelta(), 1 / 20)); }
+  catch (err) { if (frameErrors++ < 3) console.error(err); }
 }
 function tick(dt) {
   if (book) {
@@ -869,7 +932,7 @@ function wireUI() {
   el.addEventListener("pointerdown", onDown);
   el.addEventListener("pointerup", onUp);
   el.addEventListener("pointercancel", (e) => onInspectUp(e));
-  el.addEventListener("wheel", (e) => { if (state.mode === "inspect") { e.preventDefault(); insp.dist = clamp(insp.dist * (1 + Math.sign(e.deltaY) * 0.08), 0.3, 1.0); } }, { passive: false });
+  el.addEventListener("wheel", (e) => { if (state.mode === "inspect" && !EMBED) { e.preventDefault(); insp.dist = clamp(insp.dist * (1 + Math.sign(e.deltaY) * 0.08), 0.3, 1.0); } }, { passive: false });
   $("inspectBtn").onclick = () => pickUp();
   $("putBtn").onclick = () => putDown();
   window.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (state.mode === "intro" || state.mode === "video") skipIntro(); else if (state.mode === "chapter") goContents(); else if (state.mode === "inspect") putDown(); } });
@@ -904,6 +967,8 @@ async function main() {
     if (reducedMotion || mode === "none") { book.coverAngle = 1; setContentsInstant(); applyPose(READ); startInteractive("contents"); }
     else if (mode === "video") startVideoIntro();
     else startRealtimeIntro();
+    window.__readyAt = performance.now();
+    (HI ? upgradeTextures(R) : Promise.resolve()).then(prefetchChapters);
     window.__book = { book, state, camera, goChapter, goContents, closeBook, skipIntro, replayIntro, renderer, scene, controls: () => controls };
     if (CAPTURE) Object.assign(window.__book, {
       tick, insp, tocEntries, enabledChapters, pickUp, putDown, run, tweenTask, chapterTex, BACK_LINK_UV, READ,
@@ -922,6 +987,7 @@ async function main() {
     });
   } catch (err) {
     console.error(err);
+    window.__failed = true;
     $("pct").textContent = "Could not load the 3D scene.";
     $("loader").classList.add("error");
   }

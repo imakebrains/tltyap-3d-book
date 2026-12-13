@@ -8,13 +8,15 @@
   var $ = function (id) { return document.getElementById(id); };
   var meta, cache = {}, waiting = {};
   var stage = $("stage"), cv = document.createElement("canvas"), ctx = cv.getContext("2d");
-  cv.setAttribute("aria-hidden", "true"); cv.style.display = "block"; cv.style.touchAction = "none";
+  // inside another site's page, vertical swipes scroll that page (only sideways drags turn the view)
+  var EMBED = window.self !== window.top || /[?&]embed/.test(location.search);
+  cv.setAttribute("aria-hidden", "true"); cv.style.display = "block"; cv.style.touchAction = EMBED ? "pan-y" : "none";
   stage.appendChild(cv);
 
   // ------------------------------------------------------------ state
   var S = { mode: "loading", az: 0, vel: 0, ch: null, idx: 0, ivel: 0, touched: false, busy: false, hover: 0, dirty: true };
   var view = null;            // what to draw: { a: path, b: path|null, k: 0..1 } or an overlay fade
-  var BUY = "https://theyliedtoyou.com";
+  var CFG = { buyUrl: "https://theyliedtoyou.com", buyLabel: "Get your copy", openBuyInNewTab: true, chapters: "all" };   // replaced by config.js
 
   // ------------------------------------------------------------ images
   function load(p) {
@@ -90,9 +92,16 @@
     rle._u8 = u; return u;
   }
   function hitFor(name, k) { var h = meta.hit[name]; return h && h[wrap(k)] ? decodeHit(h[wrap(k)]) : null; }
+  // the orbit frame actually on screen (while frames stream in it can be a neighbour of the target): clicks and the
+  // hover glow must use that frame's click map, not the target's
+  function shownK() {
+    var name = orbitName();
+    if (!view || !view.a || view.b || view.a.indexOf(name + "/") !== 0) return null;
+    return parseInt(view.a.slice(name.length + 1, name.length + 4), 10);
+  }
   function drawHover() {
     if (!S.hover || S.busy || !(S.mode === "contents" || S.mode === "chapter")) return;
-    var name = orbitName(), k = Math.round(S.az), map = hitFor(name, k);
+    var name = orbitName(), k = shownK(), map = k === null ? null : hitFor(name, k);
     if (!map) return;
     var key = name + k + ":" + S.hover;
     if (key !== maskKey) {
@@ -167,6 +176,7 @@
   function chPath(n, k) { return orbitPath("ch/" + ("0" + n).slice(-2), k || 0); }
   function goChapter(n) {
     if (meta.enabled.indexOf(n) < 0) return;
+    if (S.mode === "chapter" && S.ch === n) return;
     run(function () {
       var p = Promise.resolve();
       if (S.mode === "closed") p = p.then(azHome).then(function () { return play("open"); }).then(function () { S.mode = "contents"; });
@@ -189,6 +199,7 @@
     return azHome().then(function () { return crossfade(chPath(S.ch), orbitPath("c", 0), 0.35); }).then(function () { S.mode = "contents"; S.ch = null; });
   }
   function closeBook() {
+    wantClosed();
     run(function () {
       return toContentsStill().then(azHome).then(function () { return play("close"); })
         .then(function () { S.mode = "closed"; S.az = 0; announce("Book closed"); });
@@ -200,6 +211,7 @@
     });
   }
   function pickUp() {
+    wantClosed(); wantHeld();
     run(function () {
       var p = Promise.resolve();
       if (S.mode === "chapter" || S.mode === "contents") p = toContentsStill().then(azHome).then(function () { return play("close"); }).then(function () { S.mode = "closed"; });
@@ -220,6 +232,11 @@
   }
   function title(n) { for (var i = 0; i < meta.chapters.length; i++) if (meta.chapters[i].n === n) return meta.chapters[i].title; return ""; }
   function prefetchChapter(n) { loadAll(orbitList("ch/" + ("0" + n).slice(-2)), 4); }
+  function iList() { var a = []; for (var i = 0; i < NI; i++) a.push(iPath(i)); return a; }
+  // the closed-book orbit and the held-book turntable only load once someone goes there
+  var closedSet = false, heldSet = false;
+  function wantClosed() { if (closedSet) return; closedSet = true; loadAll(tList("open").concat(nearOrder("k"), tList("lift"), tList("lower")), 6); }
+  function wantHeld() { if (heldSet) return; heldSet = true; loadAll(iList(), 6); }
 
   // ------------------------------------------------------------ input
   var down = null, tip = $("tip"), coarse = matchMedia("(pointer: coarse)").matches;
@@ -230,7 +247,7 @@
   function codeAt(ev) {
     if (S.mode === "inspect") return 0;
     var f = frameXY(ev); if (f.x < 0 || f.y < 0 || f.x >= 1 || f.y >= 1) return 0;
-    var map = hitFor(orbitName(), Math.round(S.az)); if (!map) return 0;
+    var k = shownK(), map = k === null ? null : hitFor(orbitName(), k); if (!map) return 0;
     var cx = Math.floor(f.x * 160), cy = Math.floor(f.y * 90), c = map[cy * 160 + cx];
     if (S.mode === "chapter" && c !== 200) {      // the Back to contents link is small: forgive a near miss
       for (var dy = -3; dy <= 3; dy++) for (var dx = -2; dx <= 2; dx++) {
@@ -298,7 +315,8 @@
     $("replayBtn").hidden = true; $("skip").hidden = true;
   }
   function wire() {
-    var cta = $("cta"); cta.href = BUY; cta.target = "_blank"; cta.rel = "noopener";
+    var cta = $("cta"); cta.href = CFG.buyUrl; cta.textContent = CFG.buyLabel;
+    if (CFG.openBuyInNewTab) { cta.target = "_blank"; cta.rel = "noopener"; } else if (EMBED) cta.target = "_top";
     $("contentsBtn").onclick = goContents;
     $("closeBtn").onclick = closeBook;
     $("openBtn").onclick = openBook;
@@ -334,28 +352,31 @@
 
   // ------------------------------------------------------------ start
   window.__flat = S;
-  fetch(BASE + "meta.json").then(function (r) { return r.json(); }).then(function (m) {
+  // settings come from the same config.js as the 3D page (buy link, label, which chapters open)
+  import(new URL("config.js", document.baseURI).href).then(function (mod) { var c = mod.default || {}; for (var k in c) CFG[k] = c[k]; }).catch(function () {})
+  .then(function () { return fetch(BASE + "meta.json"); })
+  .then(function (r) { if (!r.ok) throw new Error("meta " + r.status); return r.json(); }).then(function (m) {
     meta = m; if (typeof meta.sets.i === "number") NI = meta.sets.i;
+    if (Array.isArray(CFG.chapters)) meta.enabled = meta.enabled.filter(function (n) { return CFG.chapters.indexOf(n) >= 0; });
     resize(); wire();
     var bar = $("bar"), pct = $("pct");
     var first = nearOrder("c").slice(0, 9);   // the front view and its neighbours, then go
     var got = 0;
     return Promise.all(first.map(function (p) { return load(p).then(function () { got++; if (bar) bar.style.transform = "scaleX(" + got / first.length + ")"; if (pct) pct.textContent = Math.round(got / first.length * 100) + "%"; }); }));
   }).then(function () {
+    if (!cache[orbitPath("c", 0)]) throw new Error("first frames did not load");
     S.mode = "contents"; S.az = 0; orbitView(); S.dirty = true; updateButtons();
     var l = $("loader"); if (l) l.classList.add("done");
     $("ui").classList.add("live");
     var h = $("hint"); if (h) { h.textContent = coarse ? "Drag to look around · tap a chapter" : "Drag to look around · click a chapter"; h.classList.add("show"); setTimeout(function () { h.classList.remove("show"); }, 7000); }
     requestAnimationFrame(loop);
-    // stream the rest in, most likely next first
+    // stream in what the open book needs, most likely next first; the closed and held sets wait until wanted
     var rest = nearOrder("c").slice(9);
-    var trans = [].concat(tList("c2ch"), tList("ch2c"), tList("close"), tList("open"));
-    var chFronts = meta.chapters.map(function (c) { return chPath(c.n); });
-    return loadAll(rest, 6).then(function () { return loadAll(trans.concat(chFronts), 6); })
-      .then(function () { return loadAll(nearOrder("k").concat(tList("lift"), tList("lower")), 6); })
-      .then(function () { var a = []; for (var i = 0; i < NI; i++) a.push(iPath(i)); return loadAll(a, 6); });
+    var chFronts = meta.enabled.map(function (n) { return chPath(n); });
+    return loadAll(rest, 6).then(function () { return loadAll(tList("c2ch").concat(tList("ch2c"), chFronts, tList("close")), 6); });
   }).catch(function (e) {
     console.error(e);
+    window.__failed = true;
     var p = $("pct"); if (p) { p.style.textTransform = "none"; p.textContent = "Could not load the book. Check the connection and reload."; }
   });
 })();
